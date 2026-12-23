@@ -14,6 +14,7 @@ pub fn BitReader::position(Self) -> Int64
 pub fn BitReader::read_bits(Self, Int32) -> UInt32
 pub fn BitReader::read_bits64(Self, Int32) -> UInt64
 pub fn BitReader::read_zero_run(Self, Int32) -> Int32
+pub fn BitReader::seek(Self, Int64) -> Unit
 pub fn BitReader::skip(Self, Int32) -> Unit
 
 type BitWriter

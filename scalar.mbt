@@ -23,6 +23,8 @@ pub trait Scalar {
     @block.Limits,
     @bitstream.BitReader,
   ) -> Unit raise ZfpError
+  /// Decodes a box of an array with a fixed rate. Used by `FixedRateReader`.
+  fn decode_part(MutArrayView[Self], Part, @bitstream.BitReader) -> Unit
 }
 
 ///|
@@ -162,4 +164,32 @@ pub impl Scalar for Double with fn decode_blocks(data, layout, limits, input) {
     (x : Int64) => x.reinterpret_as_double(),
     codec => codec.decode_reals(input),
   )
+}
+
+///|
+pub impl Scalar for Int32 with fn decode_part(out, part, input) {
+  decode_box(out, part, input, (x : Int32) => x, codec => {
+    codec.decode_integers(input)
+  })
+}
+
+///|
+pub impl Scalar for Int64 with fn decode_part(out, part, input) {
+  decode_box(out, part, input, (x : Int64) => x, codec => {
+    codec.decode_integers(input)
+  })
+}
+
+///|
+pub impl Scalar for Float with fn decode_part(out, part, input) {
+  decode_box(out, part, input, (x : Int32) => Float::reinterpret_from_int(x), codec => {
+    codec.decode_reals(input)
+  })
+}
+
+///|
+pub impl Scalar for Double with fn decode_part(out, part, input) {
+  decode_box(out, part, input, (x : Int64) => x.reinterpret_as_double(), codec => {
+    codec.decode_reals(input)
+  })
 }

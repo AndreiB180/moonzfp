@@ -139,3 +139,12 @@ pub fn BitReader::align(self : BitReader) -> Unit {
     self.skip(64 - used)
   }
 }
+
+///|
+/// Continues at the given bit, counted from the start of the data.
+pub fn BitReader::seek(self : BitReader, position : Int64) -> Unit {
+  self.next_word = (position / 32).to_int()
+  self.pending = 0
+  self.pending_bits = 0
+  ignore(self.read_bits((position % 32).to_int()))
+}

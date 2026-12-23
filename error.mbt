@@ -22,4 +22,9 @@ pub(all) suberror ZfpError {
   TypeMismatch(expected~ : ScalarType, actual~ : ScalarType)
   /// The data ends before the last block.
   Truncated
+  /// Only arrays that were compressed with a fixed rate can be read in parts.
+  NotFixedRate
+  /// The position, or the box that starts there, is not inside of an array of this
+  /// shape, or has another number of dimensions.
+  OutsideShape(Position, Shape)
 }

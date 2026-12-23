@@ -35,6 +35,8 @@ pub(all) suberror ZfpError {
   BadHeader
   TypeMismatch(expected~ : ScalarType, actual~ : ScalarType)
   Truncated
+  NotFixedRate
+  OutsideShape(Position, Shape)
 }
 
 // Types and methods
@@ -42,6 +44,13 @@ pub struct Decompressed[S] {
   shape : Shape
   data : FixedArray[S]
 }
+
+type FixedRateReader[S]
+pub fn[S : Scalar] FixedRateReader::get(Self[S], Position) -> S raise ZfpError
+pub fn[S : Scalar] FixedRateReader::open(BytesView) -> Self[S] raise ZfpError
+pub fn[S : Scalar] FixedRateReader::open_plain(BytesView, Shape, rate~ : Double) -> Self[S] raise ZfpError
+pub fn[S : Scalar] FixedRateReader::read(Self[S], Position, Shape) -> FixedArray[S] raise ZfpError
+pub fn[S] FixedRateReader::shape(Self[S]) -> Shape
 
 #derive(Eq, @debug.Debug)
 pub struct Header {
@@ -61,6 +70,16 @@ pub(all) enum Mode {
   Expert(@block.Limits)
 }
 pub fn Mode::limits(Self, ScalarType, Int32) -> @block.Limits raise ZfpError
+
+type Part
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Position {
+  P1(Int32)
+  P2(Int32, Int32)
+  P3(Int32, Int32, Int32)
+  P4(Int32, Int32, Int32, Int32)
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ScalarType {
@@ -89,6 +108,7 @@ pub trait Scalar {
   fn zero() -> Self
   fn encode_blocks(ArrayView[Self], Layout, @block.Limits, @bitstream.BitWriter) -> Unit raise ZfpError
   fn decode_blocks(MutArrayView[Self], Layout, @block.Limits, @bitstream.BitReader) -> Unit raise ZfpError
+  fn decode_part(MutArrayView[Self], Part, @bitstream.BitReader) -> Unit
 }
 pub impl Scalar for Int32
 pub impl Scalar for Int64
