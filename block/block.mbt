@@ -51,7 +51,7 @@ pub struct BlockCodec[L] {
   priv work : FixedArray[L]
   priv check : FixedArray[L]
   priv planes : BitPlanes
-  // coefficients by halves, used to transpose back
+  // coefficients by halves, in coefficient order and in base minus two
   priv low : FixedArray[UInt32]
   priv high : FixedArray[UInt32]
   priv order : Bytes
@@ -72,7 +72,7 @@ pub fn[L : Lane] BlockCodec::BlockCodec(
     values: FixedArray::make(size, L::zero()),
     work: FixedArray::make(size, L::zero()),
     check: FixedArray::make(size, L::zero()),
-    planes: BitPlanes::new(size~, width=L::width()),
+    planes: BitPlanes::new(size~),
     low: FixedArray::make(size, 0),
     high: FixedArray::make(size, 0),
     order: coefficient_order(rank),
@@ -295,7 +295,7 @@ fn[L : Lane] BlockCodec::encode_lossy(
   precision~ : Int32,
 ) -> Int32 {
   for_each_line(self.work, rank=self.rank, inverse=false, forward_lift)
-  ignore(self.transpose())
+  ignore(self.to_halves())
   self.encode_planes(out, used~, precision~)
 }
 
@@ -319,7 +319,7 @@ fn[L : Lane] BlockCodec::encode_lossless(
 ) -> Int32 {
   for_each_line(self.work, rank=self.rank, inverse=false, forward_difference)
   // trailing planes that are zero everywhere need not be stored
-  let precision = L::width() - self.transpose()
+  let precision = L::width() - self.to_halves()
   let precision = max(1, min(precision, self.limits.max_precision))
   let header = L::precision_bits()
   out.write_bits((precision - 1).reinterpret_as_uint(), header)
@@ -340,20 +340,19 @@ fn[L : Lane] BlockCodec::decode_lossless(
 }
 
 ///|
-/// Moves `work` to bit planes, in coefficient order and in base minus two, which
-/// unlike two's complement has leading zeros for small negative numbers too.
-/// Returns the number of the lowest plane that has a one bit.
-fn[L : Lane] BlockCodec::transpose(self : BlockCodec[L]) -> Int32 {
+/// Moves `work` to `low` and `high`, in coefficient order and in base minus two,
+/// which unlike two's complement has leading zeros for small negative numbers too.
+/// Returns the number of the lowest bit that is set in any coefficient.
+fn[L : Lane] BlockCodec::to_halves(self : BlockCodec[L]) -> Int32 {
   let mask = L::negabinary_mask()
-  self.planes.clear()
   let mut low_union = 0U
   let mut high_union = 0U
   for i in 0..<self.size {
     let x = (self.work[self.order[i].to_int()] + mask) ^ mask
     let low = x.low_word()
     let high = x.high_word()
-    self.planes.deposit(i, 0, low)
-    self.planes.deposit(i, 32, high)
+    self.low[i] = low
+    self.high[i] = high
     low_union = low_union | low
     high_union = high_union | high
   }
@@ -373,14 +372,20 @@ fn[L : Lane] BlockCodec::encode_planes(
   used~ : Int32,
   precision~ : Int32,
 ) -> Int32 {
-  let width = L::width()
-  used +
-  self.planes.encode(
-    out,
-    width~,
-    lowest=max(0, width - precision),
-    budget=self.limits.budget(used),
-  )
+  let lowest = max(0, L::width() - precision)
+  let budget = self.limits.budget(used)
+  let planes = self.planes
+  planes.start(budget~)
+  if L::width() > 32 {
+    let lowest = max(0, lowest - 32)
+    planes.store(self.high, 0xffffffffU << lowest)
+    planes.encode(out, lowest~)
+  }
+  if lowest < 32 && planes.left > 0 {
+    planes.store(self.low, 0xffffffffU << lowest)
+    planes.encode(out, lowest~)
+  }
+  used + budget - planes.left
 }
 
 ///|
@@ -390,34 +395,24 @@ fn[L : Lane] BlockCodec::decode_planes(
   used~ : Int32,
   precision~ : Int32,
 ) -> Int32 {
-  let width = L::width()
-  self.planes.clear()
-  let read = self.planes.decode(
-    input,
-    width~,
-    lowest=max(0, width - precision),
-    budget=self.limits.budget(used),
-  )
-  // transpose back
-  self.low.fill(0)
-  self.high.fill(0)
-  let stride = self.planes.words_per_plane
-  for k in 0..<width {
-    let half = if k < 32 { self.low } else { self.high }
-    let bit = 1U << (k & 31)
-    for w in 0..<stride {
-      let mut rest = self.planes.words[k * stride + w]
-      while rest != 0 {
-        let i = w * 32 + rest.ctz()
-        half[i] = half[i] | bit
-        rest = rest & (rest - 1)
-      }
-    }
+  let lowest = max(0, L::width() - precision)
+  let budget = self.limits.budget(used)
+  let planes = self.planes
+  planes.start(budget~)
+  if L::width() > 32 {
+    planes.decode(input, lowest=max(0, lowest - 32))
+    planes.load(self.high)
+  }
+  if lowest < 32 && planes.left > 0 {
+    planes.decode(input, lowest~)
+    planes.load(self.low)
+  } else {
+    self.low.fill(0)
   }
   let mask = L::negabinary_mask()
   for i in 0..<self.size {
     let x = L::from_words(self.low[i], self.high[i])
     self.work[self.order[i].to_int()] = (x ^ mask) - mask
   }
-  used + read
+  used + budget - planes.left
 }
