@@ -56,7 +56,7 @@ program.
 
 The reference is commit `2a564ed1b2e0490e0db79f0e8129046175f2f245`.
 
-- All 432 checksums in `tests/constants/checksums` match on native and wasm-gc.
+- All 432 checksums in `tests/constants/checksums` match on native, wasm and wasm-gc.
   On js 424 match; the other 8 have signaling NaNs as input, which JavaScript
   turns into quiet NaNs before this library sees them.
   Run `moon run --release --target native cmd/conformance`.
