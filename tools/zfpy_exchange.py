@@ -55,7 +55,7 @@ def random_array(rng, name, shape):
         return (wave * scale).astype(dtype)
     if kind == 1:  # noise; integers keep the two bits that the transform needs
         if real:
-            # below 2^-97 the reference has undefined behaviour in single precision
+            # below 2^-98 the reference has undefined behaviour in single precision
             return (rng.standard_normal(shape) * 10.0 ** rng.integers(-24, 30)).astype(dtype)
         return rng.integers(-(2 ** (width - 3)), 2 ** (width - 3), shape, dtype=dtype)
     if kind == 2:  # mostly zero

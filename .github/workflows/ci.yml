@@ -144,6 +144,9 @@ jobs:
           cc -O2 -Iinclude ../../tools/differential.c src/zfp.c src/bitstream.c \
             src/encode??.c src/decode??.c -lm -o ../differential
           ../differential 20000 > ../expected.txt
+          cc -O2 -Iinclude ../../tools/upstream_checks.c src/zfp.c src/bitstream.c \
+            src/encode??.c src/decode??.c -lm -o ../upstream_checks
+          ../upstream_checks
       - name: Run this library and compare
         run: |
           for target in native wasm-gc js; do

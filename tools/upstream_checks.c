@@ -39,7 +39,7 @@ int main(void)
     printf(" %g", out[i]);
   printf("  %s\n", memcmp(in, out, sizeof(in)) ? "WRONG" : "correct");
 
-  /* 2. The scale factor of a block below 2^-97 overflows in single precision. An
+  /* 2. The scale factor of a block below 2^-98 overflows in single precision. An
   ** infinity is converted to an integer, which is undefined; -fsanitize=undefined
   ** reports it in encodef.c. */
   float tiny[4] = { 1e-30f, 2e-30f, -1e-30f, 0 }, back[4];
