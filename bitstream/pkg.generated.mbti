@@ -1,0 +1,30 @@
+// Generated file, DON'T EDIT IT
+package "AndreiB180/zfp/bitstream"
+
+// Values
+
+// Errors
+
+// Types and methods
+type BitReader
+pub fn BitReader::align(Self) -> Unit
+pub fn BitReader::new(BytesView) -> Self
+pub fn BitReader::overrun(Self) -> Bool
+pub fn BitReader::position(Self) -> Int64
+pub fn BitReader::read_bits(Self, Int32) -> UInt32
+pub fn BitReader::read_bits64(Self, Int32) -> UInt64
+pub fn BitReader::read_zero_run(Self, Int32) -> Int32
+pub fn BitReader::skip(Self, Int32) -> Unit
+
+type BitWriter
+pub fn BitWriter::align(Self) -> Unit
+pub fn BitWriter::finish(Self) -> Bytes
+pub fn BitWriter::new(capacity_bits? : Int32) -> Self
+pub fn BitWriter::position(Self) -> Int64
+pub fn BitWriter::write_bits(Self, UInt32, Int32) -> Unit
+pub fn BitWriter::write_bits64(Self, UInt64, Int32) -> Unit
+pub fn BitWriter::write_zeros(Self, Int32) -> Unit
+
+// Type aliases
+
+// Traits

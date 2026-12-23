@@ -1,0 +1,54 @@
+// Generated file, DON'T EDIT IT
+package "AndreiB180/zfp/block"
+
+import {
+  "AndreiB180/zfp/bitstream",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const LEAST_EXPONENT : Int32 = -1074
+
+// Errors
+pub suberror NonFinite
+
+// Types and methods
+pub struct BlockCodec[L] {
+  values : FixedArray[L]
+  // private fields
+}
+pub fn[L : Lane] BlockCodec::decode_integers(Self[L], @bitstream.BitReader) -> Unit
+pub fn[L : Lane] BlockCodec::decode_reals(Self[L], @bitstream.BitReader) -> Unit
+pub fn[L : Lane] BlockCodec::encode_integers(Self[L], @bitstream.BitWriter) -> Unit
+pub fn[L : Lane] BlockCodec::encode_reals(Self[L], @bitstream.BitWriter) -> Unit raise NonFinite
+pub fn[L : Lane] BlockCodec::new(rank~ : Int32, limits~ : Limits) -> Self[L]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Limits {
+  min_bits : Int32
+  max_bits : Int32
+  max_precision : Int32
+  min_exponent : Int32
+}
+pub fn Limits::lossless(Self) -> Bool
+
+// Type aliases
+
+// Traits
+pub trait Lane : Add + Sub + Shl + Shr + BitAnd + BitOr + BitXOr + Compare {
+  fn width() -> Int32
+  fn precision_bits() -> Int32
+  fn zero() -> Self
+  fn negabinary_mask() -> Self
+  fn low_word(Self) -> UInt32
+  fn high_word(Self) -> UInt32
+  fn from_words(UInt32, UInt32) -> Self
+  fn exponent_bits() -> Int32
+  fn magnitude(Self) -> Self
+  fn infinity() -> Self
+  fn exponent_bias() -> Int32
+  fn quantize(from~ : FixedArray[Self], to~ : FixedArray[Self], code~ : Int32) -> Unit
+  fn dequantize(from~ : FixedArray[Self], to~ : FixedArray[Self], code~ : Int32) -> Unit
+}
+pub impl Lane for Int32
+pub impl Lane for Int64
