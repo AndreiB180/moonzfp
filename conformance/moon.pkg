@@ -1,5 +1,7 @@
 import {
   "AndreiB180/zfp",
+  "moonbitlang/core/encoding/hex",
+  "moonbitlang/core/string",
 }
 
 import {

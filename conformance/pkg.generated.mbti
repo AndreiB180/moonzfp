@@ -8,6 +8,12 @@ import {
 // Values
 pub const REFERENCE_CHECKSUMS : Int32 = 432
 
+pub fn exchange(String) -> Exchange raise
+
+pub fn exchange_ignored_rates() -> Array[Exchange] raise
+
+pub fn exchange_samples() -> Array[Exchange] raise
+
 pub fn run_checks(@zfp.ScalarType, Int32, arrays~ : Bool) -> Array[Check] raise
 
 // Errors
@@ -21,6 +27,15 @@ pub struct Check {
   unavailable : Bool
 }
 pub fn Check::passed(Self) -> Bool
+
+pub struct Exchange {
+  case : String
+  reads_plain : Bool
+  reads_full : Bool
+  same_bytes : Bool
+  reply : String
+}
+pub fn Exchange::passed(Self) -> Bool
 
 // Type aliases
 

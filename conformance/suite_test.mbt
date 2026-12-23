@@ -68,3 +68,25 @@ test "arrays of 64-bit integers" {
   }
   assert_eq(count, 56)
 }
+
+///|
+test "arrays compressed by zfpy" {
+  let results = @conformance.exchange_samples()
+  assert_eq(results.length(), 56)
+  for result in results {
+    if !result.passed() {
+      fail("\{result.case} differs")
+    }
+  }
+}
+
+///|
+test "arrays whose rate zfpy 1.0.1 has ignored" {
+  let results = @conformance.exchange_ignored_rates()
+  assert_eq(results.length(), 4)
+  for result in results {
+    assert_true(result.reads_full)
+    // the stream is far larger than the rate allows
+    assert_true(!result.same_bytes)
+  }
+}

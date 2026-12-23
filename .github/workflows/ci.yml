@@ -32,6 +32,7 @@ jobs:
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - run: moon version --all
+      - run: moon update
       - run: moon check --deny-warn --target all
       - run: moon fmt --check
       - name: The committed interface files are current
@@ -67,6 +68,7 @@ jobs:
           irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
           "$env:USERPROFILE\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - run: moon version --all
+      - run: moon update
       - run: moon test --release --target ${{ matrix.target }}
 
   conformance:
@@ -88,6 +90,7 @@ jobs:
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - run: moon update
       - name: Compare
         run: |
           set -o pipefail
@@ -109,6 +112,7 @@ jobs:
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - run: moon update
       - name: The checksum table is the one of the reference
         run: |
           python3 tools/gen_checksums.py _build/zfp/tests/constants/checksums > conformance/checksums.mbt
@@ -126,4 +130,30 @@ jobs:
             moon run --release --target $target cmd/differential 20000 > _build/actual.txt
             echo "== $target"
             python3 tools/compare_differential.py _build/expected.txt _build/actual.txt
+          done
+
+  zfpy:
+    name: 4000 random arrays exchanged with zfpy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install --only-binary :all: numpy==2.5.5 zfpy==1.0.1
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - run: moon update
+      - name: Exchange
+        run: |
+          mkdir -p _build
+          python tools/zfpy_exchange.py make 4000 > _build/from_zfpy.txt
+          for target in native wasm-gc js; do
+            echo "== $target"
+            moon run --release --target $target examples/exchange \
+              _build/from_zfpy.txt _build/from_moonbit.txt
+            python tools/zfpy_exchange.py check _build/from_zfpy.txt _build/from_moonbit.txt
           done

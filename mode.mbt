@@ -49,13 +49,7 @@ pub fn Mode::limits(
       }
       let values = (1 << (2 * rank)).to_double()
       let bits = (values * rate + 0.5).floor().to_int()
-      // a floating-point block needs room for its exponent
-      let least = match scalar {
-        Int32 | Int64 => 1
-        Float32 => 1 + 8
-        Float64 => 1 + 11
-      }
-      let bits = bits.max(least)
+      let bits = bits.max(prefix_bits(scalar, lossless=false))
       limits(min_bits=bits, max_bits=bits)
     }
     FixedPrecision(precision) => {
@@ -83,8 +77,26 @@ pub fn Mode::limits(
       guard limits.max_precision is (1..<=64) else {
         raise InvalidMode("precision must be between 1 and 64")
       }
+      guard limits.max_bits >= prefix_bits(scalar, lossless=limits.lossless()) else {
+        raise InvalidMode("max_bits leaves no room for the exponent of a block")
+      }
       limits
     }
+  }
+}
+
+///|
+/// Most bits that a block spends on flags, exponent and precision before its first
+/// bit plane, but at least 1.
+fn prefix_bits(scalar : ScalarType, lossless~ : Bool) -> Int32 {
+  match (scalar, lossless) {
+    (Int32 | Int64, false) => 1
+    (Int32, true) => 5
+    (Int64, true) => 6
+    (Float32, false) => 1 + 8
+    (Float64, false) => 1 + 11
+    (Float32, true) => 2 + 8 + 5
+    (Float64, true) => 2 + 11 + 6
   }
 }
 

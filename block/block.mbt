@@ -5,7 +5,7 @@
 pub(all) struct Limits {
   /// A block is padded with zeros to at least this many bits.
   min_bits : Int32
-  /// A block is cut off after this many bits.
+  /// A block is cut off after this many bits. Must have room for the exponent.
   max_bits : Int32
   /// Maximum number of bit planes, 1 to 64.
   max_precision : Int32
@@ -23,6 +23,19 @@ pub const LEAST_EXPONENT : Int32 = -1074
 /// Whether the lossless codec is selected.
 pub fn Limits::lossless(self : Limits) -> Bool {
   self.min_exponent < LEAST_EXPONENT
+}
+
+///|
+/// Bits left for the bit planes after `used` bits of exponent and flags. A limit
+/// that is smaller than those is no limit at all: the reference subtracts unsigned
+/// numbers, which wraps around. Files with such limits exist, because zfpy 1.0.1
+/// writes them at rates that leave no room for the exponent.
+fn Limits::budget(self : Limits, used : Int32) -> Int32 {
+  if used <= self.max_bits {
+    self.max_bits - used
+  } else {
+    0x7fffffff
+  }
 }
 
 ///|
@@ -366,7 +379,7 @@ fn[L : Lane] BlockCodec::encode_planes(
     out,
     width~,
     lowest=max(0, width - precision),
-    budget=max(0, self.limits.max_bits - used),
+    budget=self.limits.budget(used),
   )
 }
 
@@ -383,7 +396,7 @@ fn[L : Lane] BlockCodec::decode_planes(
     input,
     width~,
     lowest=max(0, width - precision),
-    budget=max(0, self.limits.max_bits - used),
+    budget=self.limits.budget(used),
   )
   // transpose back
   self.low.fill(0)

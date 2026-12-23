@@ -117,6 +117,17 @@ test "misuse is reported" {
     error_of(() => @zfp.compress(data[:], D1(12), FixedAccuracy(-1)))
     is Some(InvalidMode(_)),
   )
+  // a block that cannot even hold its exponent
+  let tight = @zfp.Expert({
+    min_bits: 0,
+    max_bits: 11,
+    max_precision: 64,
+    min_exponent: -1074,
+  })
+  assert_true(
+    error_of(() => @zfp.compress(data[:], D1(12), tight))
+    is Some(InvalidMode(_)),
+  )
   let whole : Array[Int32] = [1, 2]
   assert_true(
     error_of(() => @zfp.compress(whole[:], D1(2), FixedAccuracy(1)))
