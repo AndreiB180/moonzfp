@@ -225,8 +225,9 @@ fn run_case(c : Int32) -> Unit raise {
 
 ///|
 fn main {
+  // JavaScript puts the interpreter and the script in front of the arguments
   let cases = match @env.args() {
-    [_, count, ..] => @string.parse_int(count) catch { _ => 1000 }
+    [.., count] => @string.parse_int(count) catch { _ => 1000 }
     _ => 1000
   }
   for c in 0..<cases {
