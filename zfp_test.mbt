@@ -186,3 +186,24 @@ test "arbitrary bytes never crash the decoder" {
     ignore(error_of(() => (@zfp.decompress(bad) : @zfp.Decompressed[Int32])))
   }
 }
+
+///|
+test "cases that the reference gets wrong" {
+  // see tools/upstream_checks.c: a block of zeros where blocks have a least size
+  let padded = @zfp.Expert({
+    min_bits: 200,
+    max_bits: 16658,
+    max_precision: 64,
+    min_exponent: -1075,
+  })
+  let data = [0.0, 0, 0, 0, 1, 2, 3, 4]
+  let back = @zfp.decode(@zfp.encode(data[:], D1(8), padded), D1(8), padded)
+  assert_true(back[:] == data[:])
+  // and blocks of tiny numbers in single precision
+  let tiny : Array[Float] = [1.0e-30, 2.0e-30, -1.0e-30, 0]
+  let mode = @zfp.FixedPrecision(32)
+  let back = @zfp.decode(@zfp.encode(tiny[:], D1(4), mode), D1(4), mode)
+  for i, x in tiny {
+    assert_true((back[i] - x).abs() < 1.0e-36)
+  }
+}

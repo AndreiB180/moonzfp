@@ -175,3 +175,18 @@ test "positions outside of the array are refused" {
     error_of(() => reader.read(P2(0, 0), D2(0, 1))) is Some(InvalidShape(_)),
   )
 }
+
+///|
+test "a size without room for the exponent is not a fixed size" {
+  // zfpy 1.0.1 writes such headers, with blocks as large as they need to be
+  let bytes = @zfp.compress(ramp(13)[:], D1(13), FixedRate(3)).to_fixedarray()
+  // the mode fills the last 12 bits of the 96-bit header; 0 stands for one bit
+  bytes[10] = bytes[10] & 0x0f
+  bytes[11] = 0
+  let bytes = Bytes::from_array(bytes)
+  assert_eq(@zfp.read_header(bytes).limits.max_bits, 1)
+  let opened = error_of(() => {
+    (@zfp.FixedRateReader::open(bytes) : @zfp.FixedRateReader[Double])
+  })
+  assert_true(opened is Some(NotFixedRate))
+}
