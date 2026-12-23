@@ -1,10 +1,14 @@
 /* Prints one line per pseudo-random compression case, computed with the
 ** reference implementation. `moon run cmd/differential` prints the same lines
-** computed with this library; the two outputs must be identical.
+** computed with this library; tools/compare_differential.py compares the two.
 **
 **   cc -O2 -I$ZFP/include differential.c $ZFP/src/zfp.c $ZFP/src/bitstream.c \
 **      $ZFP/src/encode??.c $ZFP/src/decode??.c -lm -o differential
 **   ./differential 20000 > expected.txt
+**
+** A line ends in " overflow" if the case contains a block for which the reference
+** has undefined behaviour: in lossy modes the factor that scales a block of tiny
+** numbers to integers overflows, and an infinity is converted to an integer.
 */
 #include <math.h>
 #include <stdint.h>
@@ -26,6 +30,34 @@ static int below(int n) { return (int)((next() >> 8) % (uint64_t)n); }
 static uint64_t fnv(uint64_t h, uint64_t word)
 {
   return (h ^ word) * UINT64_C(1099511628211);
+}
+
+/* Whether 2^(width - 2 - emax) overflows for one of the blocks. `x` holds the
+** magnitudes of the elements, x varying fastest. Padding repeats elements of the
+** same block, so it cannot change the maximum. */
+static int scale_overflows(const double* x, const int n[4], int width)
+{
+  int largest = width == 32 ? 127 : 1023;
+  for (int bw = 0; bw < n[3]; bw += 4)
+  for (int bz = 0; bz < n[2]; bz += 4)
+  for (int by = 0; by < n[1]; by += 4)
+  for (int bx = 0; bx < n[0]; bx += 4) {
+    double m = 0;
+    for (int w = bw; w < bw + 4 && w < n[3]; w++)
+    for (int z = bz; z < bz + 4 && z < n[2]; z++)
+    for (int y = by; y < by + 4 && y < n[1]; y++)
+    for (int i = bx; i < bx + 4 && i < n[0]; i++)
+      m = fmax(m, x[i + n[0] * (y + n[1] * (z + n[2] * w))]);
+    int e = 0;
+    if (m > 0) {
+      frexp(m, &e);
+      if (e < 1 - largest)
+        e = 1 - largest;
+      if (width - 2 - e > largest)
+        return 1;
+    }
+  }
+  return 0;
 }
 
 int main(int argc, char* argv[])
@@ -85,6 +117,7 @@ int main(int argc, char* argv[])
     void* in = calloc(1, bytes);
     void* out = calloc(1, bytes);
     int scale = below(40) - 20;
+    double* magnitude = calloc((size_t)total, sizeof(double));
     int64_t a = below(100) - 50, b = below(1000) - 500;
     for (int i = 0; i < total; i++) {
       int at = offset, rest = i;
@@ -119,6 +152,7 @@ int main(int argc, char* argv[])
           memcpy(&x, &u, 4);
         }
         ((float*)in)[at] = x;
+        magnitude[i] = fabs((double)x);
       }
       else {
         double x = ldexp((double)v, kind == 5 ? -1074 + scale + 20 : scale);
@@ -129,6 +163,7 @@ int main(int argc, char* argv[])
           memcpy(&x, &bits, 8);
         }
         ((double*)in)[at] = x;
+        magnitude[i] = fabs(x);
       }
     }
     char* start_in = (char*)in + offset * (width / 8);
@@ -160,13 +195,14 @@ int main(int argc, char* argv[])
     zfp_decompress(zfp, field);
     for (int i = 0; i < 2 * total; i++)
       h2 = fnv(h2, width == 32 ? ((uint32_t*)out)[i] : ((uint64_t*)out)[i]);
-    printf("%d type%d %dx%dx%dx%d layout%d mode%d %d %d %d %d kind%d %zu %016llx %016llx\n",
+    printf("%d type%d %dx%dx%dx%d layout%d mode%d %d %d %d %d kind%d %zu %016llx %016llx%s\n",
       c, type, n[0], n[1], n[2], n[3], layout, mode, p0, p1, p2, p3, kind, size,
-      (unsigned long long)h1, (unsigned long long)h2);
+      (unsigned long long)h1, (unsigned long long)h2,
+      real && mode != 3 && scale_overflows(magnitude, n, width) ? " overflow" : "");
     zfp_field_free(field);
     stream_close(s);
     zfp_stream_close(zfp);
-    free(buffer); free(in); free(out);
+    free(buffer); free(in); free(out); free(magnitude);
   }
   return 0;
 }

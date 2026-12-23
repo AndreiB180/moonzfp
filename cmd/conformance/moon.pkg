@@ -1,6 +1,7 @@
 import {
   "AndreiB180/zfp",
   "AndreiB180/zfp/conformance" @suite,
+  "moonbitlang/core/env",
 }
 
 pkgtype(kind: "executable")

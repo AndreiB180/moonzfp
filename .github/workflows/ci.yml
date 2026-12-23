@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Read by the official installers. This is the compiler release, not the date
+  # version of the moon command.
+  MOONBIT_INSTALL_VERSION: 1.0.0-rc3+59b6157b9
+  # The commit of LLNL/zfp whose checksums and source are the reference.
+  ZFP_COMMIT: 2a564ed1b2e0490e0db79f0e8129046175f2f245
+
+jobs:
+  static:
+    name: Check, format, interface
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - run: moon version --all
+      - run: moon check --deny-warn --target all
+      - run: moon fmt --check
+      - name: The committed interface files are current
+        run: |
+          moon info
+          git add --intent-to-add .
+          git diff --exit-code
+      - run: moon build --release --target all
+
+  test:
+    name: Test ${{ matrix.target }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        target: [native, wasm, wasm-gc, js]
+        include:
+          - { os: macos-latest, target: native }
+          - { os: windows-latest, target: native }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install MoonBit
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Install MoonBit
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
+          "$env:USERPROFILE\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - run: moon version --all
+      - run: moon test --release --target ${{ matrix.target }}
+
+  conformance:
+    name: 432 reference checksums on ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: native, expect: "432 of 432 checksums match, 0 inputs" }
+          - { target: wasm, expect: "432 of 432 checksums match, 0 inputs" }
+          - { target: wasm-gc, expect: "432 of 432 checksums match, 0 inputs" }
+          # JavaScript turns the signaling NaNs of eight inputs into quiet ones
+          - { target: js, expect: "424 of 432 checksums match, 8 inputs" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Compare
+        run: |
+          set -o pipefail
+          moon run --release --target ${{ matrix.target }} cmd/conformance | tee result.txt
+          grep -F "${{ matrix.expect }}" result.txt
+
+  differential:
+    name: 20000 random arrays against the C library
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: LLNL/zfp
+          ref: ${{ env.ZFP_COMMIT }}
+          path: _build/zfp
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: The checksum table is the one of the reference
+        run: |
+          python3 tools/gen_checksums.py _build/zfp/tests/constants/checksums > conformance/checksums.mbt
+          moon fmt
+          git diff --exit-code
+      - name: Run the reference
+        run: |
+          cd _build/zfp
+          cc -O2 -Iinclude ../../tools/differential.c src/zfp.c src/bitstream.c \
+            src/encode??.c src/decode??.c -lm -o ../differential
+          ../differential 20000 > ../expected.txt
+      - name: Run this library and compare
+        run: |
+          for target in native wasm-gc js; do
+            moon run --release --target $target cmd/differential 20000 > _build/actual.txt
+            echo "== $target"
+            python3 tools/compare_differential.py _build/expected.txt _build/actual.txt
+          done
