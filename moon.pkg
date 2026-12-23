@@ -2,3 +2,7 @@ import {
   "AndreiB180/zfp/bitstream",
   "AndreiB180/zfp/block",
 }
+
+import {
+  "moonbitlang/core/bench",
+} for "test"
