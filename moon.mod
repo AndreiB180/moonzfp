@@ -4,7 +4,7 @@ version = "0.1.0"
 
 readme = "README.md"
 
-repository = ""
+repository = "https://github.com/AndreiB180/moonzfp"
 
 license = "BSD-3-Clause"
 

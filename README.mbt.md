@@ -66,6 +66,14 @@ The reference is commit `2a564ed1b2e0490e0db79f0e8129046175f2f245`.
   The other 8 contain blocks of subnormal numbers in a lossy mode, where the
   reference converts an infinity to an integer, which C leaves undefined.
 
+## How this port was made
+
+The first version was written in one evening with AI coding tools. Nothing here
+is trusted because it was reviewed; it is trusted because the 432 reference
+checksums, the differential run against the C library and the mutation checks
+agree. [docs/porting-notes.zh.md](docs/porting-notes.zh.md) (Chinese) records what
+those checks caught and what they did not.
+
 ## Differences from the original
 
 - Lossy modes reject infinities and NaNs. The original has undefined behaviour.
