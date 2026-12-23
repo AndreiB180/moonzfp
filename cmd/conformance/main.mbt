@@ -27,7 +27,12 @@ fn main {
         "\{name} \{rank}D  \{checks.length() - failed.length()}/\{checks.length()}",
       )
       for check in failed {
-        println("  key 0x\{check.key.to_string(radix=16)} \{check.name}")
+        let why = if check.unavailable {
+          " (input not representable here)"
+        } else {
+          ""
+        }
+        println("  key 0x\{check.key.to_string(radix=16)} \{check.name}\{why}")
       }
       passed += checks.length() - failed.length()
       total += checks.length()

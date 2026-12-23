@@ -5,11 +5,13 @@ fn verify(
   arrays~ : Bool,
 ) -> Int32 raise {
   let checks = @conformance.run_checks(scalar, rank, arrays~)
-  let failed = checks.filter(check => !check.passed())
+  let failed = checks.filter(check => !check.passed() && !check.unavailable)
   if !failed.is_empty() {
     let names = failed.map(check => check.name).join(", ")
     fail("\{failed.length()} of \{checks.length()} differ: \{names}")
   }
+  let unavailable = checks.filter(check => check.unavailable).length()
+  assert_eq(unavailable, if arrays { 0 } else { missing_inputs(scalar) })
   checks.length()
 }
 

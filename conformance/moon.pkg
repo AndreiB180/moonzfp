@@ -5,3 +5,7 @@ import {
 import {
   "AndreiB180/zfp",
 } for "test"
+
+options(
+  targets: { "js_test.mbt": [ "js" ], "not_js_test.mbt": [ "not", "js" ] },
+)

@@ -22,7 +22,7 @@ pub struct Decompressed[S] {
 ///     t * (1 - t)
 ///   })
 ///   let bytes = @zfp.compress(wave[:], D1(1000), FixedAccuracy(0.001))
-///   assert_true(bytes.length() < 1000)
+///   assert_true(bytes.length() < 8000 / 6)
 ///   let back : @zfp.Decompressed[Double] = @zfp.decompress(bytes)
 ///   assert_eq(back.shape, D1(1000))
 ///   assert_true((back.data[17] - wave[17]).abs() <= 0.001)

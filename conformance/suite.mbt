@@ -6,11 +6,14 @@ pub struct Check {
   key : UInt64
   expected : UInt64?
   actual : UInt64
+  /// The input of this check does not exist on this backend. JavaScript engines
+  /// replace signaling NaNs by quiet ones as soon as they are stored in an array.
+  unavailable : Bool
 }
 
 ///|
 pub fn Check::passed(self : Check) -> Bool {
-  self.expected == Some(self.actual)
+  !self.unavailable && self.expected == Some(self.actual)
 }
 
 ///|
@@ -47,6 +50,7 @@ fn[S] Suite::check(
   stage~ : Stage,
   mode? : @zfp.Mode,
   parameter~ : Int32 = 0,
+  unavailable~ : Bool = false,
   actual~ : UInt64,
 ) -> Unit {
   let stage = match stage {
@@ -69,7 +73,7 @@ fn[S] Suite::check(
       expected = Some(row.2)
     }
   }
-  self.checks.push({ name, key, expected, actual, })
+  self.checks.push({ name, key, expected, actual, unavailable, })
 }
 
 ///|
@@ -171,6 +175,7 @@ fn[S : Subject] Suite::run_blocks(self : Suite[S]) -> Unit raise {
       stage=Stream,
       mode=Reversible,
       parameter=i + 1,
+      unavailable=block[0].bits() != bits,
       actual=hash_stream(stream),
     )
     let back : FixedArray[S] = @zfp.decode(stream, shape, Reversible)
