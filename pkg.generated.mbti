@@ -1,0 +1,94 @@
+// Generated file, DON'T EDIT IT
+package "AndreiB180/zfp"
+
+import {
+  "AndreiB180/zfp/bitstream",
+  "AndreiB180/zfp/block",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const CODEC_VERSION : Int32 = 5
+
+pub fn[S : Scalar] compress(ArrayView[S], Shape, Mode, strides? : ArrayView[Int32], offset? : Int32) -> Bytes raise ZfpError
+
+pub fn[S : Scalar] decode(BytesView, Shape, Mode) -> FixedArray[S] raise ZfpError
+
+pub fn[S : Scalar] decode_into(BytesView, MutArrayView[S], Shape, Mode, strides? : ArrayView[Int32], offset? : Int32) -> Unit raise ZfpError
+
+pub fn[S : Scalar] decompress(BytesView) -> Decompressed[S] raise ZfpError
+
+pub fn[S : Scalar] encode(ArrayView[S], Shape, Mode, strides? : ArrayView[Int32], offset? : Int32) -> Bytes raise ZfpError
+
+pub fn read_header(BytesView) -> Header raise ZfpError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror ZfpError {
+  InvalidShape(Shape)
+  OutOfBounds(length~ : Int32, index~ : Int64)
+  InvalidStrides(expected~ : Int32, actual~ : Int32)
+  InvalidMode(String)
+  NonFinite(Int32, Int32, Int32, Int32)
+  BadHeader
+  TypeMismatch(expected~ : ScalarType, actual~ : ScalarType)
+  Truncated
+}
+
+// Types and methods
+pub struct Decompressed[S] {
+  shape : Shape
+  data : FixedArray[S]
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Header {
+  scalar : ScalarType
+  shape : Shape
+  limits : @block.Limits
+}
+
+type Layout
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Mode {
+  FixedRate(Double)
+  FixedPrecision(Int32)
+  FixedAccuracy(Double)
+  Reversible
+  Expert(@block.Limits)
+}
+pub fn Mode::limits(Self, ScalarType, Int32) -> @block.Limits raise ZfpError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ScalarType {
+  Int32
+  Int64
+  Float32
+  Float64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Shape {
+  D1(Int32)
+  D2(Int32, Int32)
+  D3(Int32, Int32, Int32)
+  D4(Int32, Int32, Int32, Int32)
+}
+pub fn Shape::blocks(Self) -> Int64
+pub fn Shape::elements(Self) -> Int64
+pub fn Shape::rank(Self) -> Int32
+
+// Type aliases
+
+// Traits
+pub trait Scalar {
+  fn scalar_type() -> ScalarType
+  fn zero() -> Self
+  fn encode_blocks(ArrayView[Self], Layout, @block.Limits, @bitstream.BitWriter) -> Unit raise ZfpError
+  fn decode_blocks(MutArrayView[Self], Layout, @block.Limits, @bitstream.BitReader) -> Unit raise ZfpError
+}
+pub impl Scalar for Int32
+pub impl Scalar for Int64
+pub impl Scalar for Float
+pub impl Scalar for Double

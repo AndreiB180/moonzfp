@@ -1,0 +1,6 @@
+import {
+  "AndreiB180/zfp",
+  "AndreiB180/zfp/conformance" @suite,
+}
+
+pkgtype(kind: "executable")
