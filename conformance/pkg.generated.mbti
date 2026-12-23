@@ -1,0 +1,26 @@
+// Generated file, DON'T EDIT IT
+package "AndreiB180/zfp/conformance"
+
+import {
+  "AndreiB180/zfp",
+}
+
+// Values
+pub const REFERENCE_CHECKSUMS : Int32 = 432
+
+pub fn run_checks(@zfp.ScalarType, Int32, arrays~ : Bool) -> Array[Check] raise
+
+// Errors
+
+// Types and methods
+pub struct Check {
+  name : String
+  key : UInt64
+  expected : UInt64?
+  actual : UInt64
+}
+pub fn Check::passed(Self) -> Bool
+
+// Type aliases
+
+// Traits

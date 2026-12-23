@@ -1,0 +1,68 @@
+///|
+fn verify(
+  scalar : @zfp.ScalarType,
+  rank : Int32,
+  arrays~ : Bool,
+) -> Int32 raise {
+  let checks = @conformance.run_checks(scalar, rank, arrays~)
+  let failed = checks.filter(check => !check.passed())
+  if !failed.is_empty() {
+    let names = failed.map(check => check.name).join(", ")
+    fail("\{failed.length()} of \{checks.length()} differ: \{names}")
+  }
+  checks.length()
+}
+
+///|
+test "blocks of 32-bit integers" {
+  let mut count = 0
+  for rank in 1..<=4 {
+    count += verify(Int32, rank, arrays=false)
+  }
+  assert_eq(count, 20)
+}
+
+///|
+test "blocks of 64-bit integers" {
+  let mut count = 0
+  for rank in 1..<=4 {
+    count += verify(Int64, rank, arrays=false)
+  }
+  assert_eq(count, 20)
+}
+
+///|
+test "blocks of single precision numbers" {
+  let mut count = 0
+  for rank in 1..<=4 {
+    count += verify(Float32, rank, arrays=false)
+  }
+  assert_eq(count, 60)
+}
+
+///|
+test "blocks of double precision numbers" {
+  let mut count = 0
+  for rank in 1..<=4 {
+    count += verify(Float64, rank, arrays=false)
+  }
+  assert_eq(count, 60)
+}
+
+///|
+test "arrays of 32-bit integers" {
+  let mut count = 0
+  for rank in 1..<=4 {
+    count += verify(Int32, rank, arrays=true)
+  }
+  assert_eq(count, 56)
+}
+
+///|
+test "arrays of 64-bit integers" {
+  let mut count = 0
+  for rank in 1..<=4 {
+    count += verify(Int64, rank, arrays=true)
+  }
+  assert_eq(count, 56)
+}
