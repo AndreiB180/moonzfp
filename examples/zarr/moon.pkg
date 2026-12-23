@@ -1,0 +1,8 @@
+import {
+  "AndreiB180/zfp",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x/fs",
+}
+
+pkgtype(kind: "executable")

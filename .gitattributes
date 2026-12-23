@@ -1,3 +1,2 @@
 * text=auto eol=lf
-*.zfp binary
-*.h5 binary
+examples/data/** -text

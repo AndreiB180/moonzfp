@@ -71,6 +71,26 @@ jobs:
       - run: moon update
       - run: moon test --release --target ${{ matrix.target }}
 
+  examples:
+    name: Examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - run: moon update
+      # each example compares what it reads with a hash of the original data
+      - name: Run
+        run: |
+          for target in native wasm-gc js; do
+            moon run --release --target $target examples/zarr examples/data/elevation_v2.zarr
+            moon run --release --target $target examples/zarr examples/data/elevation_v3.zarr
+            moon run --release --target $target examples/hdf5
+          done
+
   conformance:
     name: 432 reference checksums on ${{ matrix.target }}
     runs-on: ubuntu-latest

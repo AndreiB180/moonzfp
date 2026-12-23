@@ -1,0 +1,41 @@
+{
+  "shape": [
+    344,
+    403
+  ],
+  "data_type": "float32",
+  "chunk_grid": {
+    "name": "regular",
+    "configuration": {
+      "chunk_shape": [
+        128,
+        128
+      ]
+    }
+  },
+  "chunk_key_encoding": {
+    "name": "default",
+    "configuration": {
+      "separator": "/"
+    }
+  },
+  "fill_value": 0.0,
+  "codecs": [
+    {
+      "name": "numcodecs.zfpy",
+      "configuration": {
+        "mode": 4,
+        "tolerance": 0.25
+      }
+    }
+  ],
+  "attributes": {
+    "title": "Terrain near Jacksboro, Tennessee",
+    "units": "m",
+    "source": "Shuttle Radar Topography Mission, NASA",
+    "fnv1a_of_rounded_values": "3956c7e5330df366"
+  },
+  "zarr_format": 3,
+  "node_type": "array",
+  "storage_transformers": []
+}

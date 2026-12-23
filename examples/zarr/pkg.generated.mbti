@@ -1,0 +1,14 @@
+// Generated file, DON'T EDIT IT
+package "AndreiB180/zfp-examples/zarr"
+
+// Values
+
+// Errors
+type ZarrError
+
+// Types and methods
+type ZarrArray
+
+// Type aliases
+
+// Traits
