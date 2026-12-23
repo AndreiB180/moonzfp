@@ -18,6 +18,8 @@ pub fn[S : Scalar] decode_into(BytesView, MutArrayView[S], Shape, Mode, strides?
 
 pub fn[S : Scalar] decompress(BytesView) -> Decompressed[S] raise ZfpError
 
+pub fn[S : Scalar] decompress_into(BytesView, MutArrayView[S], strides? : ArrayView[Int32], offset? : Int32) -> Shape raise ZfpError
+
 pub fn[S : Scalar] encode(ArrayView[S], Shape, Mode, strides? : ArrayView[Int32], offset? : Int32) -> Bytes raise ZfpError
 
 pub fn read_header(BytesView) -> Header raise ZfpError

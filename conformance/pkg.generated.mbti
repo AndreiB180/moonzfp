@@ -18,6 +18,7 @@ pub struct Check {
   key : UInt64
   expected : UInt64?
   actual : UInt64
+  unavailable : Bool
 }
 pub fn Check::passed(Self) -> Bool
 

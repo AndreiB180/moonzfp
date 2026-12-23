@@ -63,6 +63,28 @@ pub fn[S : Scalar] decompress(
 }
 
 ///|
+/// Like `decompress`, but stores the elements in an existing array, optionally with
+/// strides as described for `encode`. The shape comes from the header; an
+/// arrangement that does not fit into `data` is rejected. Elements that are not
+/// part of the arrangement keep their values. Returns the shape.
+pub fn[S : Scalar] decompress_into(
+  bytes : BytesView,
+  data : MutArrayView[S],
+  strides? : ArrayView[Int32],
+  offset~ : Int32 = 0,
+) -> Shape raise ZfpError {
+  let input = @bitstream.BitReader(bytes)
+  let header = Header::read(input)
+  let expected = S::scalar_type()
+  guard header.scalar == expected else {
+    raise TypeMismatch(expected~, actual=header.scalar)
+  }
+  let layout = Layout::new(header.shape, strides, offset, length=data.length())
+  S::decode_blocks(data, layout, header.limits, input)
+  header.shape
+}
+
+///|
 /// Reads the element type, shape and parameters of a compressed array without
 /// decompressing it.
 pub fn read_header(bytes : BytesView) -> Header raise ZfpError {
