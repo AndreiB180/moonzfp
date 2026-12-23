@@ -15,7 +15,7 @@ struct BitWriter {
 ///|
 /// Creates an empty stream. `capacity_bits` is only a hint; the stream grows on
 /// demand and can never overflow its buffer.
-pub fn BitWriter::new(capacity_bits~ : Int32 = 1024) -> BitWriter {
+pub fn BitWriter::BitWriter(capacity_bits~ : Int32 = 1024) -> BitWriter {
   let words = if capacity_bits < 32 { 1 } else { capacity_bits / 32 + 1 }
   { words: FixedArray::make(words, 0), length: 0, pending: 0, pending_bits: 0, }
 }

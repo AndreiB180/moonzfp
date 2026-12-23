@@ -50,7 +50,7 @@ pub struct BlockCodec[L] {
 ///|
 /// Allocates a codec for blocks of `4^rank` elements, `1 <= rank <= 4`. It can be
 /// reused for any number of blocks.
-pub fn[L : Lane] BlockCodec::new(
+pub fn[L : Lane] BlockCodec::BlockCodec(
   rank~ : Int32,
   limits~ : Limits,
 ) -> BlockCodec[L] {

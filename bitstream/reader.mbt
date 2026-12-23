@@ -14,7 +14,7 @@ struct BitReader {
 
 ///|
 /// Starts reading at the first bit of `data`.
-pub fn BitReader::new(data : BytesView) -> BitReader {
+pub fn BitReader::BitReader(data : BytesView) -> BitReader {
   { data, next_word: 0, pending: 0, pending_bits: 0, }
 }
 

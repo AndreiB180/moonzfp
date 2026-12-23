@@ -17,11 +17,11 @@ pub struct BlockCodec[L] {
   values : FixedArray[L]
   // private fields
 }
+pub fn[L : Lane] BlockCodec::BlockCodec(rank~ : Int32, limits~ : Limits) -> Self[L]
 pub fn[L : Lane] BlockCodec::decode_integers(Self[L], @bitstream.BitReader) -> Unit
 pub fn[L : Lane] BlockCodec::decode_reals(Self[L], @bitstream.BitReader) -> Unit
 pub fn[L : Lane] BlockCodec::encode_integers(Self[L], @bitstream.BitWriter) -> Unit
 pub fn[L : Lane] BlockCodec::encode_reals(Self[L], @bitstream.BitWriter) -> Unit raise NonFinite
-pub fn[L : Lane] BlockCodec::new(rank~ : Int32, limits~ : Limits) -> Self[L]
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Limits {

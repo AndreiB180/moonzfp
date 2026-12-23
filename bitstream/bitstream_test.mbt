@@ -1,6 +1,6 @@
 ///|
 test "bits come back in the order they were written" {
-  let w = @bitstream.BitWriter::new(capacity_bits=1)
+  let w = @bitstream.BitWriter(capacity_bits=1)
   let mut state = 12345U
   let written : Array[(UInt32, Int32)] = []
   for i in 0..<500 {
@@ -21,7 +21,7 @@ test "bits come back in the order they were written" {
   let position = w.position()
   let bytes = w.finish()
   assert_eq(bytes.length() % 8, 0)
-  let r = @bitstream.BitReader::new(bytes)
+  let r = @bitstream.BitReader(bytes)
   for item in written {
     let (value, count) = item
     assert_eq(r.read_bits(count), value)
@@ -32,29 +32,29 @@ test "bits come back in the order they were written" {
 
 ///|
 test "64-bit values and byte order" {
-  let w = @bitstream.BitWriter::new()
+  let w = @bitstream.BitWriter()
   w.write_bits(5, 3)
   w.write_bits64(0x0123456789abcdefUL, 64)
   w.write_bits64(0x1ffffffffffUL, 33)
   let bytes = w.finish()
   assert_eq(bytes.length(), 16)
-  let r = @bitstream.BitReader::new(bytes)
+  let r = @bitstream.BitReader(bytes)
   assert_eq(r.read_bits(3), 5)
   assert_eq(r.read_bits64(64), 0x0123456789abcdefUL)
   assert_eq(r.read_bits64(33), 0x1ffffffffUL)
-  let w = @bitstream.BitWriter::new()
+  let w = @bitstream.BitWriter()
   w.write_bits(0x04030201, 32)
   assert_eq(w.finish(), b"\x01\x02\x03\x04\x00\x00\x00\x00")
 }
 
 ///|
 test "zero runs stop at the one bit or at the limit" {
-  let w = @bitstream.BitWriter::new()
+  let w = @bitstream.BitWriter()
   w.write_zeros(70)
   w.write_bits(1, 1)
   w.write_zeros(5)
   let bytes = w.finish()
-  let r = @bitstream.BitReader::new(bytes)
+  let r = @bitstream.BitReader(bytes)
   assert_eq(r.read_zero_run(30), 30)
   assert_eq(r.read_zero_run(100), 40)
   assert_eq(r.position(), 71L)
@@ -64,15 +64,15 @@ test "zero runs stop at the one bit or at the limit" {
 
 ///|
 test "skip and align agree with reading" {
-  let w = @bitstream.BitWriter::new()
+  let w = @bitstream.BitWriter()
   for i in 0..<40 {
     w.write_bits(i.reinterpret_as_uint(), 7)
   }
   let bytes = w.finish()
   for n in 0..<200 {
     for lead in 0..<4 {
-      let a = @bitstream.BitReader::new(bytes)
-      let b = @bitstream.BitReader::new(bytes)
+      let a = @bitstream.BitReader(bytes)
+      let b = @bitstream.BitReader(bytes)
       ignore(a.read_bits(lead * 5))
       ignore(b.read_bits(lead * 5))
       a.skip(n)
@@ -89,7 +89,7 @@ test "skip and align agree with reading" {
 
 ///|
 test "reading past the end yields zeros and is reported" {
-  let r = @bitstream.BitReader::new(b"\xff\xff\xff\xff\xff")
+  let r = @bitstream.BitReader(b"\xff\xff\xff\xff\xff")
   assert_eq(r.read_bits(32), 0xffffffffU)
   assert_false(r.overrun())
   assert_eq(r.read_bits(16), 0xffU)
