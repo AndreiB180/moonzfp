@@ -28,3 +28,57 @@ pub(all) suberror ZfpError {
   /// shape, or has another number of dimensions.
   OutsideShape(Position, Shape)
 }
+
+///|
+/// A message in English.
+pub impl Show for ZfpError with fn output(self, logger) {
+  let message = match self {
+    InvalidShape(shape) =>
+      "an array of \{shape.describe()} is empty or too large"
+    OutOfBounds(length~, index~) =>
+      "the array has \{length} elements, but the shape reaches index \{index}"
+    InvalidStrides(expected~, actual~) =>
+      "one stride per dimension is needed, \{expected} and not \{actual}"
+    InvalidMode(reason) => reason
+    NonFinite(x, y, z, w) =>
+      "the block at (\{x}, \{y}, \{z}, \{w}) has an infinity or NaN, which only Reversible can store"
+    BadHeader => "the data does not start with a supported zfp header"
+    TypeMismatch(expected~, actual~) =>
+      "the elements are of type \{actual.name()}, not \{expected.name()}"
+    Truncated => "the data ends before the last block"
+    NotFixedRate => "only arrays with a fixed rate can be read in parts"
+    OutsideShape(position, shape) =>
+      "the position \{position.describe()} does not fit an array of \{shape.describe()}"
+  }
+  logger.write_string(message)
+}
+
+///|
+fn Shape::describe(self : Shape) -> String {
+  match self {
+    D1(x) => "\{x}"
+    D2(x, y) => "\{x} x \{y}"
+    D3(x, y, z) => "\{x} x \{y} x \{z}"
+    D4(x, y, z, w) => "\{x} x \{y} x \{z} x \{w}"
+  }
+}
+
+///|
+fn Position::describe(self : Position) -> String {
+  match self {
+    P1(x) => "(\{x})"
+    P2(x, y) => "(\{x}, \{y})"
+    P3(x, y, z) => "(\{x}, \{y}, \{z})"
+    P4(x, y, z, w) => "(\{x}, \{y}, \{z}, \{w})"
+  }
+}
+
+///|
+fn ScalarType::name(self : ScalarType) -> String {
+  match self {
+    Int32 => "Int32"
+    Int64 => "Int64"
+    Float32 => "Float32"
+    Float64 => "Float64"
+  }
+}

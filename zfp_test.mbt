@@ -207,3 +207,28 @@ test "cases that the reference gets wrong" {
     assert_true((back[i] - x).abs() < 1.0e-36)
   }
 }
+
+///|
+test "every error has a message" {
+  let errors : Array[@zfp.ZfpError] = [
+    InvalidShape(D2(0, 5)),
+    OutOfBounds(length=10, index=12),
+    InvalidStrides(expected=2, actual=1),
+    InvalidMode("precision must be between 1 and 64"),
+    NonFinite(4, 8, 0, 0),
+    BadHeader,
+    TypeMismatch(expected=Float32, actual=Int64),
+    Truncated,
+    NotFixedRate,
+    OutsideShape(P3(1, 2, 9), D3(4, 5, 6)),
+    OutsideShape(P1(7), D4(1, 2, 3, 4)),
+  ]
+  assert_eq(errors.map(error => "\{error}"), [
+    "an array of 0 x 5 is empty or too large", "the array has 10 elements, but the shape reaches index 12",
+    "one stride per dimension is needed, 2 and not 1", "precision must be between 1 and 64",
+    "the block at (4, 8, 0, 0) has an infinity or NaN, which only Reversible can store",
+    "the data does not start with a supported zfp header", "the elements are of type Int64, not Float32",
+    "the data ends before the last block", "only arrays with a fixed rate can be read in parts",
+    "the position (1, 2, 9) does not fit an array of 4 x 5 x 6", "the position (7) does not fit an array of 1 x 2 x 3 x 4",
+  ])
+}

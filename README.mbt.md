@@ -111,8 +111,8 @@ test "expert: at most 2^-10 off, unless a block would take over 300 bits" {
 
 `encode` and `decode` do the same without a header, for containers that store the
 type, shape and mode themselves. Arrays that are not contiguous are described with
-`strides` and `offset`. Everything that can go wrong is a `ZfpError`; damaged input
-never aborts the program.
+`strides` and `offset`. Everything that can go wrong is a `ZfpError`, which prints as
+a message; damaged input never aborts the program.
 
 ### Reading a part of an array
 

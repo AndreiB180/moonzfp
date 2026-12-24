@@ -38,6 +38,7 @@ pub(all) suberror ZfpError {
   NotFixedRate
   OutsideShape(Position, Shape)
 }
+pub impl Show for ZfpError
 
 // Types and methods
 pub struct Decompressed[S] {
