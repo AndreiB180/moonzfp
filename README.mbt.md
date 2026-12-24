@@ -1,5 +1,7 @@
 # zfp for MoonBit
 
+[中文说明](README.zh.md)
+
 [![CI](https://github.com/AndreiB180/moonzfp/actions/workflows/ci.yml/badge.svg)](https://github.com/AndreiB180/moonzfp/actions/workflows/ci.yml)
 
 Compression for one- to four-dimensional arrays of `Int`, `Int64`, `Float` and
@@ -249,4 +251,4 @@ those checks caught and what they did not.
 ## License
 
 BSD 3-Clause. zfp is Copyright (c) 2014-2023, Lawrence Livermore National Security,
-LLC; see `LICENSE.zfp` and `NOTICE.zfp`.
+LLC; see `NOTICE`, `LICENSE.zfp` and `NOTICE.zfp`.
