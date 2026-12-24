@@ -20,9 +20,6 @@ parallel execution and the command-line tool of the original are not included.
 
     moon add AndreiB180/zfp
 
-The package is not on mooncakes.io yet. Until then, clone this repository next to
-your module, add `"AndreiB180/zfp@0.1.0"` to the imports in your `moon.mod`, and join
-the two in a workspace: `moon work init my-module moonzfp`.
 Developed with moon 0.1.20261218 and moonc v1.0.0-rc3.
 
 In `moon.pkg`:
